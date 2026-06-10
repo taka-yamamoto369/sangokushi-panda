@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import TitleScreen from "./TitleScreen.jsx";
+import CameraDive  from "./CameraDive.jsx";
+
+/* ── ルートコンポーネント ── */
+export default function App() {
+  const [scene, setScene] = useState('title');
+  if (scene === 'title') return <TitleScreen onStart={() => setScene('dive')} />;
+  if (scene === 'dive')  return <CameraDive  onLanded={() => setScene('game')} />;
+  return <GameScene />;
+}
 
 /* ── 地理定数（東アジア全域・ゲームスケール） ── */
 const LON0=30,LON1=145,LAT0=1,LAT1=66,MW=820,MH=590,SX=110,SY=82;
@@ -383,6 +393,8 @@ const TRIBES=[
    desc:"ゲルマン系民族。2世紀末〜3世紀に現在のウクライナ周辺（ポンティック草原）に南下定住。チェルニャーホフ文化を形成。3世紀後半にローマ帝国へ侵入開始。後に東ゴート・西ゴートに分裂しローマ帝国を揺るがした。中国史書には直接の記録はないが、薩珊朝との間接的な交流があった。"},
   {name:"山越",sub:"呉の難敵",lon:118.5,lat:27,color:0x607820,modern:"福建省・浙江省山間部",
    desc:"江南山岳地帯の非漢族。呉にとって慢性的な脅威で、孫策・孫権時代を通じて征討が続いた。孫権は大量の山越人を強制移住させ農兵として編入した。"},
+  {name:"アイヌ",sub:"極東の森と海の民",lon:143,lat:44,color:0x2a7a6a,modern:"北海道・樺太・千島列島",
+   desc:"縄文文化を色濃く受け継ぐ狩猟・漁労民族。3世紀、曹操が袁紹を滅ぼしているころ、アイヌの祖先たちは北海道の森でクマを崇め、サケを獲り、誰とも戦争せずに暮らしていた。中国史書への登場？　一切なし。倭人伝にも出てこない。魏・呉・蜀のどの勢力も「北の果ての島に狩猟民がいる」などとは夢にも思っていなかっただろう。それがむしろ平和の証かもしれない。"},
 ];
 
 /* ── シルクロード都市 ── */
@@ -1186,6 +1198,8 @@ const TRIVIA={
   '羌':'羌蘊蓄！甘粛・青海の遊牧民族。現代のチベット族・羌族の祖先とされる。蜀の姜維は羌族と連携して北伐を試みた。三国時代、羌族は「西方の勇士」として各勢力に傭兵として雇われることも。後漢時代から100年以上断続的に反乱を起こし、後漢の国力を消耗させた大きな要因のひとつ。',
   '南蛮':'南蛮蘊蓄！「七縦七擒（ひちじゅうしちきん）」：諸葛亮が孟獲を7回捕まえて7回逃がした。7回目に孟獲が「もう戦わない」と誓い以後南方は安定した。諸葛亮は征服後も現地指導者の自治を認めた。現代で言う「ハートを掴む統治」。現在の雲南省・ミャンマー北部あたり。孟獲のキャラは三国志演義で大幅に盛られており実際の記録は少ない。',
   '山越':'山越蘊蓄！呉の最大の内部問題。孫策・孫権時代を通じて何度も反乱が起き、その度に鎮圧。捕虜にした山越人を農民・兵士として強制移住させたことで呉の兵力・農業生産力が増強された。ある意味、山越の反乱が呉を強くした。山越が誰の子孫なのかは謎（越人・百越・土着民族など諸説）。',
+  'アイヌ':'アイヌ蘊蓄！「アイヌ」とはアイヌ語で「人間」の意味。つまり自分たちのことを「普通に人間」と呼んでいた。3世紀、曹操が詩を詠み孔明が策を練っていたころ、北海道の森ではアイヌの祖先たちが「ヒンナヒンナ（食べ物への感謝）」と言いながらサケを獲り、カムイ（神）に祈っていた。中国史書に記録？　一切なし。三国志の連中は北の果ての島に誰かいるとは夢にも思っていなかっただろう。名前「蝦夷」は奈良時代（8世紀）以降の和名で、3世紀時点では存在しない。それがかえって「誰にも侵略されていない自由民」の証。熊（キムン・カムイ）を神として崇め、その魂を天に送り返す「イオマンテ」の儀式は現代まで続く。',
+  '粟特商人':'ソグド商人蘊蓄！「粟特人（そくとくじん）」は現在のウズベキスタン・サマルカンド周辺を故郷とするイラン系商人民族。3世紀はちょうど彼らが中国西域へ本格進出し始めた時期で、魏・呉・蜀が天下を争っている裏でシルクロードをひたすら歩いていた。商売道具は絹・ガラス器・ラピスラズリ・香辛料・馬。複数言語を話せるマルチリンガル集団で、中国語も習得。ゾロアスター教徒で「火の神アフラ・マズダ」を信仰し、火を穢さないため遺体を鳥に食わせる「鳥葬」を行った（中国人は仰天した）。唐代にはシルクロード最大の商業ネットワークを支配するが、その種はこの三国時代にすでに播かれていた。',
   // 都市
   '洛陽':'洛陽蘊蓄！後漢・魏の首都で人口100万人超。「九朝古都」として9つの王朝の都が置かれた中国最古の都市のひとつ。下水道・水道が完備された当時世界トップの都市インフラ。近郊の龍門石窟は今もユネスコ世界遺産。現在の洛陽市は「牡丹の都」として有名。毎年4月には洛陽牡丹祭りが開催される。',
   '成都':'成都蘊蓄！「天府の国」の都。紀元前3世紀に完成した「都江堰」灌漑システムは2000年以上経った今も現役で稼働中（世界最古のダムなし灌漑）。現代では世界最大のパンダ保護基地が近郊にある。三国時代の成都は四川盆地の豊かな農産物で諸葛亮の北伐を支えた一大補給基地。麻婆豆腐発祥の地でもある。',
@@ -1249,6 +1263,38 @@ function buildCamel(){
   });
   const ctail=M(new THREE.CylinderGeometry(.02,.01,.28,4),dk);ctail.rotation.z=.45;ctail.position.set(-.70,.82,0);g.add(ctail);
   return{group:g,legs:legGroups};
+}
+
+/* ── ソグド商人キャラクター ── */
+function buildSogdianMerchant(){
+  const g=new THREE.Group();
+  const robe=new THREE.MeshLambertMaterial({color:0x8b3a8b}); // 紫のローブ（ゾロアスター的）
+  const trim=new THREE.MeshLambertMaterial({color:0xd4aa22}); // 金刺繍
+  const sk=new THREE.MeshLambertMaterial({color:0xc0906a});
+  const hat=new THREE.MeshLambertMaterial({color:0x5a1a5a});
+  const pack=new THREE.MeshLambertMaterial({color:0x8b6a20}); // 商品袋（茶色）
+
+  // 胴体（ローブ・ゆったり）
+  const body=M(new THREE.BoxGeometry(.24,.34,.20),robe);body.position.y=.44;g.add(body);
+  // 金トリム
+  const t1=M(new THREE.BoxGeometry(.26,.03,.22),trim);t1.position.y=.61;g.add(t1);
+  const t2=M(new THREE.BoxGeometry(.26,.03,.22),trim);t2.position.y=.28;g.add(t2);
+  // 頭
+  const head=M(new THREE.SphereGeometry(.11,7,7),sk);head.position.y=.79;g.add(head);
+  // ソグド人の特徴的な高い帽子（クラウン形）
+  const brim2=M(new THREE.CylinderGeometry(.145,.145,.03,8),hat);brim2.position.y=.84;g.add(brim2);
+  const crown=M(new THREE.CylinderGeometry(.09,.13,.18,8),hat);crown.position.y=.96;g.add(crown);
+  // あごひげ（小さな直方体）
+  const beard=M(new THREE.BoxGeometry(.07,.09,.04),sk);beard.position.set(0,.72,.11);g.add(beard);
+  // 背中に荷物（絹・ガラス器）
+  const bag=M(new THREE.BoxGeometry(.18,.22,.16),pack);bag.position.set(0,.50,-.16);g.add(bag);
+  const strap=M(new THREE.BoxGeometry(.04,.30,.03),trim);strap.position.set(0,.44,.0);g.add(strap);
+  // 脚
+  const Ll=new THREE.Group();Ll.position.set(.06,.22,0);
+  const ll=M(new THREE.CylinderGeometry(.055,.048,.30,5),robe);ll.position.y=-.15;Ll.add(ll);g.add(Ll);
+  const Rl=new THREE.Group();Rl.position.set(-.06,.22,0);
+  const rl=M(new THREE.CylinderGeometry(.055,.048,.30,5),robe);rl.position.y=-.15;Rl.add(rl);g.add(Rl);
+  return{group:g,Ll,Rl};
 }
 
 /* ── ミニ仲間キャラ（ついてくる用・軽量版） ── */
@@ -1340,7 +1386,7 @@ function createSounds(){
   };
 }
 
-export default function OpenWorldGame(){
+function GameScene(){
   const ref=useRef(null);
   const [locName,setLocName]=useState("洛陽");
   const [spd,setSpd]=useState("停止");
@@ -1917,6 +1963,7 @@ export default function OpenWorldGame(){
       {name:"丁零",lon:105.0,lat:58.0,color:0x4499bb,h:14,alpha:0.38},
       {name:"アラン",lon:50.0,lat:48.0,color:0xaa7733,h:13,alpha:0.36},
       {name:"ゴート族",lon:33.0,lat:50.0,color:0x997755,h:14,alpha:0.36},
+      {name:"アイヌ",lon:143.0,lat:44.0,color:0x2a7a6a,h:13,alpha:0.36},
     ];
     KINGDOMS_LABEL.forEach(kl=>{
       const[kx,kz]=toXZ(kl.lon,kl.lat);
@@ -2201,7 +2248,7 @@ export default function OpenWorldGame(){
 
       // ── 民族戦士（3〜4体・周辺を歩き回る） ──
       const wStyle=tr.name==='ゴート族'?'germanic':
-                   (tr.name==='南蛮'||tr.name==='山越')?'tribal':'steppe';
+                   (tr.name==='南蛮'||tr.name==='山越'||tr.name==='アイヌ')?'tribal':'steppe';
       const nW=3+Math.floor(Math.random()*2);
       for(let wi=0;wi<nW;wi++){
         const ang=Math.random()*Math.PI*2,dist=4+Math.random()*5;
@@ -2231,6 +2278,29 @@ export default function OpenWorldGame(){
       const hb=M(new THREE.SphereGeometry(7,6,4),new THREE.MeshBasicMaterial({visible:false}));
       hb.position.set(sx2,gy+3,sz2);hb.userData.city={name:sr.name,sub:sr.sub,k:6,modern:sr.modern,desc:sr.desc};
       scene.add(hb);pendingSilkHitboxes.push(hb);
+    });
+
+    /* ── ソグド商人NPC（シルクロード都市周辺を行商） ── */
+    const sogdianMerchantData=[];
+    // 粟特（サマルカンド）・敦煌・哈密の3都市に1〜2人ずつ配置
+    const SOGD_POSTS=SILK_ROAD_CITIES.filter(sr=>['粟特','敦煌','哈密'].includes(sr.name));
+    SOGD_POSTS.forEach(sr=>{
+      const[smx,smz]=toXZ(sr.lon,sr.lat);const smy=Math.max(0,getH(smx,smz));
+      const n=sr.name==='粟特'?2:1;
+      for(let mi=0;mi<n;mi++){
+        const ang=Math.random()*Math.PI*2,dist=5+Math.random()*4;
+        const mx2=smx+Math.cos(ang)*dist,mz2=smz+Math.sin(ang)*dist;
+        const{group:mg,Ll:mLl,Rl:mRl}=buildSogdianMerchant();
+        mg.scale.setScalar(.52);mg.position.set(mx2,Math.max(smy,getH(mx2,mz2)),mz2);
+        mg.rotation.y=Math.random()*Math.PI*2;scene.add(mg);
+        // 頭上ラベル
+        const mlbl=makeSprite('粟特商人','ソグド人',0xd4aa22,0.7);
+        mlbl.position.set(mx2,Math.max(smy,getH(mx2,mz2))+2.2,mz2);scene.add(mlbl);
+        sogdianMerchantData.push({g:mg,lbl:mlbl,Ll:mLl,Rl:mRl,
+          x:mx2,z:mz2,cx:smx,cz:smz,
+          tx:mx2+(Math.random()-.5)*14,tz:mz2+(Math.random()-.5)*14,
+          spd:.018+Math.random()*.01,phase:Math.random()*Math.PI*2});
+      }
     });
 
     /* ── 地形・自然地物ヒットボックス ── */
@@ -2541,6 +2611,20 @@ export default function OpenWorldGame(){
         const wf2=time*(w.spd*35)+w.phase;
         if(w.Ll)w.Ll.rotation.x=Math.sin(wf2)*.5;
         if(w.Rl)w.Rl.rotation.x=Math.sin(wf2+Math.PI)*.5;
+      });
+
+      /* ソグド商人歩行（ゆっくり行商） */
+      sogdianMerchantData.forEach(m=>{
+        const dx=m.tx-m.x,dz=m.tz-m.z,dist=Math.sqrt(dx*dx+dz*dz);
+        if(dist<1){
+          m.tx=m.cx+(Math.random()-.5)*16;m.tz=m.cz+(Math.random()-.5)*16;
+        }else{const nx2=dx/dist,nz2=dz/dist;m.x+=nx2*m.spd;m.z+=nz2*m.spd;}
+        const gy2=getH(m.x,m.z);
+        m.g.position.set(m.x,gy2,m.z);
+        m.lbl.position.set(m.x,gy2+2.2,m.z);
+        m.g.rotation.y=Math.atan2(dx,dz);
+        const wf2=time*(m.spd*30)+m.phase;
+        m.Ll.rotation.x=Math.sin(wf2)*.4;m.Rl.rotation.x=Math.sin(wf2+Math.PI)*.4;
       });
 
       /* 兵士NPC巡回 */
@@ -2958,7 +3042,7 @@ export default function OpenWorldGame(){
             ["扶南","#229966"],["林邑","#558822"],
             ["驃","#229977"],["貴霜","#cc7722"],
             ["薩珊朝","#cc3322"],["丁零","#4499bb"],
-            ["アラン","#aa7733"],["ゴート族","#997755"],
+            ["アラン","#aa7733"],["ゴート族","#997755"],["アイヌ","#2a7a6a"],
           ].map(([n,c],i)=>n?(
             <div key={n} style={{display:'flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>
               <span style={{color:c,fontSize:10,fontWeight:700,letterSpacing:1,fontFamily:'"Noto Serif SC",serif',textShadow:`0 0 6px ${c}88`}}>{n}</span>

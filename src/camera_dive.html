@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カメラ急降下デモ</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#000; overflow:hidden; font-family:'Noto Serif JP',serif; }
+canvas { display:block; }
+
+#ui {
+  position:fixed; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  pointer-events:none; z-index:10;
+}
+
+/* フェードオーバーレイ */
+#fade {
+  position:fixed; inset:0;
+  background:#000;
+  z-index:20;
+  transition:opacity 1.2s ease;
+}
+
+/* タイトル画面オーバーレイ */
+#title-overlay {
+  position:fixed; inset:0;
+  background: radial-gradient(ellipse at center, #0a0805 0%, #000 100%);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  z-index:15;
+  transition: opacity 1.5s ease;
+}
+.title-main {
+  font-size: clamp(3rem,10vw,5.5rem);
+  font-weight:900;
+  color: transparent;
+  background: linear-gradient(180deg, #fff8ec 0%, #f0e6d0 30%, #d4a017 55%, #804800 100%);
+  -webkit-background-clip:text; background-clip:text;
+  text-shadow: none;
+  filter: drop-shadow(3px 4px 6px rgba(0,0,0,0.8));
+  letter-spacing:0.12em;
+  margin-bottom:0.5rem;
+  /* 3Dエクストルード */
+  -webkit-text-stroke: 0px;
+  position:relative;
+}
+.title-main-shadow {
+  position:absolute;
+  font-size: clamp(3rem,10vw,5.5rem);
+  font-weight:900;
+  color: rgba(10,5,0,0.5);
+  letter-spacing:0.12em;
+  top:6px; left:5px;
+  filter: blur(5px);
+  transform: scaleY(0.3) translateY(95%);
+  transform-origin: bottom;
+  z-index:-1;
+}
+.title-wrap { position:relative; }
+.title-sub {
+  font-size:clamp(0.7rem,2vw,0.9rem);
+  letter-spacing:0.6em;
+  color:#c0392b;
+  margin-top:0.5rem;
+  text-shadow:0 0 12px rgba(192,57,43,0.5);
+}
+.ink-bar {
+  width:0; height:2px;
+  background:linear-gradient(to right,transparent,#c0392b,#d4a017,transparent);
+  margin:0.6rem auto;
+  animation: inkGrow 1s ease forwards 0.3s;
+  box-shadow:0 0 8px rgba(192,57,43,0.4);
+}
+@keyframes inkGrow { to { width: min(360px,70vw); } }
+
+.btn-start {
+  margin-top:2.5rem;
+  padding:0.85rem 3rem;
+  background:transparent;
+  border:2px solid #c0392b;
+  color:#f0e6d0;
+  font-size:1rem;
+  font-weight:700;
+  letter-spacing:0.3em;
+  cursor:pointer;
+  pointer-events:all;
+  position:relative;
+  animation: sealPulse 2s ease-in-out infinite 0.8s;
+  transition: all 0.3s;
+}
+.btn-start::before {
+  content:''; position:absolute;
+  border:1px solid rgba(192,57,43,0.35); inset:3px;
+}
+.btn-start:hover {
+  background:rgba(192,57,43,0.15);
+  box-shadow:0 0 20px rgba(192,57,43,0.5);
+  animation:none; transform:scale(1.04);
+}
+@keyframes sealPulse {
+  0%,100%{box-shadow:0 0 8px rgba(192,57,43,0.3);border-color:#c0392b;}
+  50%{box-shadow:0 0 22px rgba(192,57,43,0.65),0 0 45px rgba(192,57,43,0.2);border-color:#e74c3c;}
+}
+
+/* ゲームUIラベル */
+#game-label {
+  position:fixed; bottom:2rem; left:50%;
+  transform:translateX(-50%);
+  color:rgba(212,160,23,0.7);
+  font-size:0.75rem;
+  letter-spacing:0.3em;
+  z-index:10;
+  opacity:0;
+  transition:opacity 1s ease;
+}
+
+/* フェーズラベル（デバッグ兼演出） */
+#phase-label {
+  position:fixed; top:1.2rem; left:50%;
+  transform:translateX(-50%);
+  color:rgba(240,230,208,0.45);
+  font-size:0.7rem;
+  letter-spacing:0.25em;
+  z-index:25;
+}
+
+/* 星パーティクル */
+.stars-bg { position:fixed; inset:0; pointer-events:none; z-index:1; }
+.star { position:absolute; background:#d4a017; border-radius:50%;
+  animation:twinkle var(--d,3s) ease-in-out infinite var(--dl,0s); }
+@keyframes twinkle{0%,100%{opacity:.08}50%{opacity:.6}}
+</style>
+</head>
+<body>
+
+<!-- 背景Three.jsキャンバス -->
+<div id="stars-bg" class="stars-bg"></div>
+
+<!-- タイトル画面 -->
+<div id="title-overlay">
+  <div class="title-wrap">
+    <div class="title-main-shadow">三国パンダ</div>
+    <div class="title-main">三国パンダ</div>
+  </div>
+  <div class="ink-bar"></div>
+  <div class="title-sub">S A N G O K U &nbsp; P A N D A</div>
+  <button class="btn-start" id="btnStart">は じ め る</button>
+</div>
+
+<!-- フェード -->
+<div id="fade" style="opacity:1;pointer-events:none;"></div>
+
+<!-- ゲームラベル -->
+<div id="game-label">▼ スクロールでカメラ操作 &nbsp;|&nbsp; 三国志の世界へようこそ</div>
+<div id="phase-label" id="phase-label"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ===== シーンセットアップ =====
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a0a14, 0.0008);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000005);
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+renderer.domElement.style.position = 'fixed';
+renderer.domElement.style.inset = '0';
+renderer.domElement.style.zIndex = '0';
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 50000);
+
+// ===== カメラ初期位置：宇宙 =====
+const POS_SPACE  = new THREE.Vector3(0, 8000, 0);
+const POS_HIGH   = new THREE.Vector3(120, 2500, 80);
+const POS_MID    = new THREE.Vector3(60, 800, 40);
+const POS_GROUND = new THREE.Vector3(0, 180, 0);
+
+camera.position.copy(POS_SPACE);
+camera.lookAt(0, 0, 0);
+
+// ===== 星フィールド =====
+const starGeo = new THREE.BufferGeometry();
+const starCount = 6000;
+const starPos = new Float32Array(starCount * 3);
+for(let i=0; i<starCount*3; i++) starPos[i] = (Math.random()-0.5)*30000;
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const starMat = new THREE.PointsMaterial({ color:0xffeedd, size:4, sizeAttenuation:true });
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// ===== 地球（宇宙から見える球）=====
+const earthGeo = new THREE.SphereGeometry(1200, 48, 48);
+const earthMat = new THREE.MeshPhongMaterial({
+  color: 0x1a3a5c,
+  emissive: 0x0a1a2c,
+  specular: 0x4488aa,
+  shininess: 40,
+});
+const earth = new THREE.Mesh(earthGeo, earthMat);
+earth.position.set(0, -1200, 0);
+scene.add(earth);
+
+// 大陸っぽいパッチ（簡易）
+const landGeo = new THREE.SphereGeometry(1201, 32, 32);
+const landMat = new THREE.MeshPhongMaterial({
+  color: 0x2d5a1b, emissive:0x0a1a06,
+  wireframe:false, transparent:true, opacity:0.7
+});
+
+// ===== 地形：東アジアの山々 =====
+function makeMountain(x, z, h, r, color) {
+  const geo = new THREE.ConeGeometry(r, h, 7+Math.floor(Math.random()*4));
+  const mat = new THREE.MeshPhongMaterial({ color, flatShading:true });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, h/2, z);
+  m.rotation.y = Math.random()*Math.PI;
+  return m;
+}
+
+// 中国大陸の山脈群
+const mountains = [
+  // 太行山脈
+  ...Array.from({length:12},(_,i)=>makeMountain(-80+i*15, -20+Math.sin(i)*10, 60+Math.random()*80, 25+Math.random()*20, 0x4a6a3a)),
+  // 秦嶺
+  ...Array.from({length:10},(_,i)=>makeMountain(-60+i*18, 40+Math.sin(i)*8, 70+Math.random()*90, 28+Math.random()*22, 0x3a5a2a)),
+  // 長白山
+  ...Array.from({length:6},(_,i)=>makeMountain(100+i*12, -80+Math.sin(i)*6, 50+Math.random()*60, 20+Math.random()*15, 0x5a7a4a)),
+  // 雲貴高原
+  ...Array.from({length:8},(_,i)=>makeMountain(-100+i*16, 80+Math.sin(i)*10, 55+Math.random()*70, 22+Math.random()*18, 0x3a6a3a)),
+];
+mountains.forEach(m=>scene.add(m));
+
+// ===== 大地（平原）=====
+const groundGeo = new THREE.PlaneGeometry(3000, 3000, 60, 60);
+// 地形起伏
+const gPos = groundGeo.attributes.position;
+for(let i=0; i<gPos.count; i++){
+  const x=gPos.getX(i), z=gPos.getZ(i);
+  const h = Math.sin(x*0.015)*8 + Math.cos(z*0.012)*6 +
+            Math.sin(x*0.04+z*0.03)*4 + (Math.random()-0.5)*3;
+  gPos.setY(i, h);
+}
+groundGeo.computeVertexNormals();
+const groundMat = new THREE.MeshPhongMaterial({
+  color:0x2a4a1a, flatShading:true,
+  specular:0x112208, shininess:5
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+// ===== 川（長江・黄河イメージ）=====
+function makeRiver(points, color) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, 80, 2.5, 6, false);
+  const mat = new THREE.MeshPhongMaterial({ color, transparent:true, opacity:0.75, shininess:80, specular:0xaaddff });
+  return new THREE.Mesh(geo, mat);
+}
+const yangtze = makeRiver([
+  new THREE.Vector3(-300,2,-50), new THREE.Vector3(-150,1,10),
+  new THREE.Vector3(0,1,30), new THREE.Vector3(150,1,20),
+  new THREE.Vector3(280,2,-10)
+], 0x3a7aaa);
+const yellow = makeRiver([
+  new THREE.Vector3(-280,2,-80), new THREE.Vector3(-100,1,-60),
+  new THREE.Vector3(50,1,-40), new THREE.Vector3(200,2,-20),
+  new THREE.Vector3(300,3,10)
+], 0xaa8833);
+scene.add(yangtze); scene.add(yellow);
+
+// ===== 城砦（魏・呉・蜀のイメージ）=====
+function makeCastle(x, z, color, name) {
+  const group = new THREE.Group();
+  // 城壁
+  const wallGeo = new THREE.BoxGeometry(20, 8, 20);
+  const wallMat = new THREE.MeshPhongMaterial({ color:0x8a7a5a, flatShading:true });
+  group.add(new THREE.Mesh(wallGeo, wallMat));
+  // 天守
+  const towerGeo = new THREE.CylinderGeometry(4, 5, 18, 8);
+  const towerMat = new THREE.MeshPhongMaterial({ color, flatShading:true });
+  const tower = new THREE.Mesh(towerGeo, towerMat);
+  tower.position.y = 13;
+  group.add(tower);
+  // 屋根
+  const roofGeo = new THREE.ConeGeometry(6, 8, 8);
+  const roofMat = new THREE.MeshPhongMaterial({ color:0x1a1a2a, flatShading:true });
+  const roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.y = 26;
+  group.add(roof);
+  // 光（松明）
+  const light = new THREE.PointLight(color, 1.5, 80);
+  light.position.set(0, 15, 0);
+  group.add(light);
+  group.position.set(x, 4, z);
+  return group;
+}
+scene.add(makeCastle(-80, -30, 0xcc4444, '魏'));   // 洛陽
+scene.add(makeCastle(50, 80, 0x4444cc, '呉'));     // 建業
+scene.add(makeCastle(-120, 70, 0x44cc44, '蜀'));   // 成都
+
+// ===== ライティング =====
+scene.add(new THREE.AmbientLight(0x334455, 0.6));
+const sun = new THREE.DirectionalLight(0xffeedd, 1.2);
+sun.position.set(300, 500, 200);
+scene.add(sun);
+const moonLight = new THREE.DirectionalLight(0x334488, 0.3);
+moonLight.position.set(-200, 300, -100);
+scene.add(moonLight);
+
+// ===== アニメーション管理 =====
+// イージング関数
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+}
+function easeInCubic(t) { return t*t*t; }
+function easeOutQuart(t) { return 1 - Math.pow(1-t, 4); }
+
+let phase = 'title'; // title → fadeout → space → dive → ground → game
+let diveProgress = 0;
+let clock = new THREE.Clock();
+let gameTime = 0;
+
+// フェードイン（最初）
+setTimeout(() => {
+  document.getElementById('fade').style.opacity = '0';
+  document.getElementById('fade').style.transition = 'opacity 1.5s ease';
+}, 100);
+
+function setPhaseLabel(txt) {
+  // document.getElementById('phase-label').textContent = txt;
+}
+
+// ===== カメラ急降下開始 =====
+window.startDive = function() {
+  const titleEl = document.getElementById('title-overlay');
+  const fade    = document.getElementById('fade');
+
+  // タイトルフェードアウト
+  titleEl.style.opacity = '0';
+  titleEl.style.transition = 'opacity 0.8s ease';
+
+  // 黒フラッシュ
+  setTimeout(() => {
+    fade.style.transition = 'opacity 0.3s ease';
+    fade.style.opacity = '1';
+    fade.style.pointerEvents = 'none';
+    setTimeout(() => {
+      titleEl.style.display = 'none';
+      phase = 'space';
+      setPhaseLabel('[ 宇宙 ]');
+      camera.position.copy(POS_SPACE);
+      camera.lookAt(0, 0, 0);
+      // フェードアウト
+      fade.style.transition = 'opacity 1.5s ease';
+      fade.style.opacity = '0';
+    }, 350);
+  }, 700);
+};
+
+// ===== レンダーループ =====
+let spaceTimer = 0;
+let diveLerp = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  gameTime += dt;
+
+  if(phase === 'space') {
+    spaceTimer += dt;
+    // 宇宙でゆっくり地球を見下ろす（3秒）
+    camera.position.copy(POS_SPACE);
+    camera.lookAt(earth.position);
+    earth.rotation.y += 0.001;
+    stars.rotation.y += 0.0001;
+
+    if(spaceTimer > 2.5) {
+      phase = 'dive';
+      diveLerp = 0;
+      setPhaseLabel('[ 急降下中 ]');
+    }
+  }
+
+  else if(phase === 'dive') {
+    diveLerp += dt * 0.28; // 約3.5秒で降下
+    const t = Math.min(diveLerp, 1);
+    const ease = easeInCubic(t);
+
+    // 宇宙→高空→地上へ3段階補間
+    let pos = new THREE.Vector3();
+    let target = new THREE.Vector3();
+
+    if(t < 0.45) {
+      // 宇宙→高空
+      const t2 = easeOutQuart(t/0.45);
+      pos.lerpVectors(POS_SPACE, POS_HIGH, t2);
+      target.lerpVectors(new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,0), t2);
+    } else if(t < 0.8) {
+      // 高空→中空
+      const t2 = easeInOutCubic((t-0.45)/0.35);
+      pos.lerpVectors(POS_HIGH, POS_MID, t2);
+      target.set(0,0,0);
+    } else {
+      // 中空→地上
+      const t2 = easeInOutCubic((t-0.8)/0.2);
+      pos.lerpVectors(POS_MID, POS_GROUND, t2);
+      target.set(0,0,0);
+    }
+
+    camera.position.copy(pos);
+
+    // FOVを絞る（宇宙:60→地上:45）
+    camera.fov = 60 - t * 15;
+    camera.updateProjectionMatrix();
+
+    // カメラは常に地面中心を向く
+    camera.lookAt(target);
+
+    // 星は宇宙フェーズのみ
+    stars.material.opacity = Math.max(0, 1 - t*3);
+    earth.material.opacity = Math.max(0, 1 - t*2.5);
+
+    if(t >= 1) {
+      phase = 'game';
+      setPhaseLabel('');
+      camera.position.copy(POS_GROUND);
+      document.getElementById('game-label').style.opacity = '1';
+    }
+  }
+
+  else if(phase === 'game') {
+    // ゲームシーン：カメラがゆっくり旋回
+    const radius = 220;
+    const speed  = 0.12;
+    camera.position.x = Math.sin(gameTime * speed) * radius;
+    camera.position.z = Math.cos(gameTime * speed) * radius;
+    camera.position.y = 160 + Math.sin(gameTime * 0.2) * 20;
+    camera.lookAt(0, 20, 0);
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// ===== ボタン =====
+document.getElementById('btnStart').addEventListener('click', () => {
+  window.startDive();
+});
+
+// ===== リサイズ =====
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// 星パーティクル（背景DOM）
+const bg = document.getElementById('stars-bg');
+for(let i=0;i<60;i++){
+  const s=document.createElement('div'); s.className='star';
+  const sz=Math.random()*1.5+0.5;
+  s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--dl:-${Math.random()*5}s;`;
+  bg.appendChild(s);
+}
+</script>
+</body>
+</html>
